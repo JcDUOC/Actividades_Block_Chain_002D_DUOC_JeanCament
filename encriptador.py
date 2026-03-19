@@ -13,8 +13,8 @@ Uso:
     python encriptador.py cifrar <archivo.txt>
     python encriptador.py descifrar <archivo.enc>
 
-Autor: <TU NOMBRE>
-Fecha: <FECHA>
+Autor: Jean Cament
+Fecha: 18-03-2026
 """
 
 # ──────────────────────────────────────────────────────────────
@@ -29,6 +29,9 @@ from Crypto.Util.Padding import pad, unpad
 import os
 import sys
 
+from Crypto.Cipher import AES
+from Crypto.Util.Padding import pad, unpad
+from Crypto.Random import get_random_bytes 
 # Constantes
 TAMANIO_LLAVE = 32          # 32 bytes = 256 bits (AES-256)
 TAMANIO_BLOQUE = AES.block_size  # 16 bytes
@@ -58,14 +61,22 @@ def generar_llave():
         #       y retornarla. Imprime "Llave cargada desde 'secret.key'".
         #
         # Pista: with open(ARCHIVO_LLAVE, "rb") as f: ...
-        pass
+        with open(ARCHIVO_LLAVE, "rb") as f:
+            llave = f.read()
+            
+        return llave
     else:
         # TODO: Generar una llave nueva usando get_random_bytes(TAMANIO_LLAVE),
         #       guardarla en el archivo ARCHIVO_LLAVE en modo binario ("wb"),
         #       imprimir "Nueva llave generada y guardada" y retornarla.
         #
         # Pista: key = get_random_bytes(TAMANIO_LLAVE)
-        pass
+        llave = get_random_bytes(32)
+        
+        with open(ARCHIVO_LLAVE, "wb") as f:
+            f.write(llave)
+        print("nueva llave generada y guardada")  
+        return llave
 
 
 def cifrar_archivo(ruta_archivo, key):
@@ -99,6 +110,10 @@ def cifrar_archivo(ruta_archivo, key):
     #       y leer todo su contenido en la variable `plaintext`.
     plaintext = ""  # Reemplaza esto
 
+    with open(ruta_archivo, "r")as f:
+        plaintext = f.read()
+        
+        
     # Paso 2: Validar tamaño
     if len(plaintext.encode("utf-8")) > TAMANIO_MAX_ARCHIVO:
         raise ValueError(f"El archivo excede el tamaño máximo de {TAMANIO_MAX_ARCHIVO} bytes (1 KB)")
@@ -109,17 +124,17 @@ def cifrar_archivo(ruta_archivo, key):
     # Paso 4: Crear el cifrador AES en modo CBC
     # TODO: Crear un objeto cipher usando AES.new(key, AES.MODE_CBC)
     #       El IV se genera automáticamente al no especificarlo.
-    cipher = None  # Reemplaza esto
+    cipher = AES.new(key, AES.MODE_CBC)  # Reemplaza esto
 
     # Paso 5: Aplicar padding
     # TODO: Usar pad(plaintext_bytes, TAMANIO_BLOQUE) para agregar relleno
     #       al texto plano. Guardar en la variable `padded_data`.
-    padded_data = None  # Reemplaza esto
+    padded_data = pad(plaintext_bytes, TAMANIO_BLOQUE)  # Reemplaza esto
 
     # Paso 6: Cifrar
     # TODO: Usar cipher.encrypt(padded_data) para cifrar.
     #       Guardar en la variable `cyphertext`.
-    cyphertext = None  # Reemplaza esto
+    cyphertext =  cipher.encrypt(padded_data)  # Reemplaza esto
 
     # Paso 7: Obtener el IV y retornar
     if cipher is None or cyphertext is None:
@@ -156,16 +171,16 @@ def descifrar(iv, cyphertext, key):
         4. Convertir de bytes a string (UTF-8).
     """
     # TODO: Paso 1 — Crear descifrador usando AES.new(key, AES.MODE_CBC, iv=iv)
-    cipher = None  # Reemplaza esto
+    cipher = AES.new(key, AES.MODE_CBC, iv)  # Reemplaza esto
 
     # TODO: Paso 2 — Descifrar usando cipher.decrypt(cyphertext)
-    padded_plaintext = None  # Reemplaza esto
+    padded_plaintext = cipher.decrypt(cyphertext)
 
     # TODO: Paso 3 — Remover padding usando unpad(padded_plaintext, TAMANIO_BLOQUE)
-    plaintext_bytes = None  # Reemplaza esto
+    plaintext_bytes = unpad(padded_plaintext, TAMANIO_BLOQUE) # Reemplaza esto
 
     # TODO: Paso 4 — Decodificar de bytes a string con .decode("utf-8")
-    plaintext = None  # Reemplaza esto
+    plaintext = plaintext_bytes.decode("utf-8")  # Reemplaza esto
 
     if plaintext is None:
         print("  ❌ No se pudo descifrar. Completa los TODO en descifrar().")
@@ -261,7 +276,7 @@ def main():
             print("❌ Error: La función cifrar_archivo() retornó None.")
             print("   Completa los TODO en la función cifrar_archivo().")
             sys.exit(1)
-
+        
         # Guardar archivo cifrado
         archivo_salida = archivo + ".enc"
         guardar_cifrado(archivo_salida, iv, cyphertext)
